@@ -900,6 +900,11 @@ footer a:hover{
 }
 
 /* Automatic SVG image zoom, injected by generate_site.py */
+/* Adapt only marked PDF glyphs, never the artwork. */
+html.martonsky-dark-ink #svgViewer svg use.pdf-dark-adaptive-ink {
+    fill: #e8e6e3 !important;
+}
+
 .svg-zoom-hotspot{
     fill:transparent;
     stroke:none;
@@ -1987,6 +1992,37 @@ function(){
     let mobileHintShown = false;
     let mobileHintTimer = 0;
     const touchPointers = new Map();
+
+    function syncDarkInk(){
+        const root = document.documentElement;
+        let dark = false;
+        for(let node = viewer; node; node = node.parentElement){
+            const color = getComputedStyle(node).backgroundColor;
+            const values = color.match(/[\d.]+/g);
+            if(!values || values.length < 3 || (values.length === 4 && Number(values[3]) < .5)) continue;
+            dark = .2126*Number(values[0]) + .7152*Number(values[1]) + .0722*Number(values[2]) < 128;
+            break;
+        }
+        root.classList.toggle("martonsky-dark-ink",dark);
+        viewer.querySelectorAll("use.pdf-dark-adaptive-ink").forEach(glyph => {
+            if(dark){
+                if(glyph.style.getPropertyValue("fill") !== "rgb(232, 230, 227)") glyph.style.setProperty("fill","#e8e6e3","important");
+            }else if(glyph.style.getPropertyPriority("fill") === "important"){
+                glyph.style.removeProperty("fill");
+            }
+        });
+    }
+    let darkInkFrame = 0;
+    function scheduleDarkInk(){
+        if(darkInkFrame) return;
+        darkInkFrame = requestAnimationFrame(() => { darkInkFrame = 0; syncDarkInk(); });
+    }
+    new MutationObserver(scheduleDarkInk).observe(document.documentElement,{attributes:true});
+    new MutationObserver(scheduleDarkInk).observe(document.head,{childList:true,subtree:true,characterData:true,attributes:true});
+    new MutationObserver(scheduleDarkInk).observe(viewer,{childList:true,subtree:true});
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",scheduleDarkInk);
+    window.setInterval(scheduleDarkInk,1500);
+    scheduleDarkInk();
 
     function pointInRoot(point,matrix){
         return new DOMPoint(point.x,point.y).matrixTransform(matrix);

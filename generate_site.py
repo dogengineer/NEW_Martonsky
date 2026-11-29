@@ -27,7 +27,7 @@ BASE_DIR = Path("pdf")
 TEMPLATE_FILE = Path("site_template.html")
 OUTPUT_FILE = Path("index.html")
 SUPPORTED_EXTENSIONS = {".html", ".htm", ".svg"}
-PDF_CONVERTER_VERSION = "10"
+PDF_CONVERTER_VERSION = "11"
 PDF_PREVIEW_MAX_EDGE = 2200
 PDF_PREVIEW_WEBP_QUALITY = 84
 SVG_NS = "http://www.w3.org/2000/svg"
@@ -37,6 +37,11 @@ ET.register_namespace("xlink", XLINK_NS)
 
 SVG_ZOOM_CSS = r"""
 /* Automatic SVG image zoom, injected by generate_site.py */
+/* Adapt only marked PDF glyphs, never the artwork. */
+html.martonsky-dark-ink #svgViewer svg use.pdf-dark-adaptive-ink {
+    fill: #e8e6e3 !important;
+}
+
 .svg-zoom-hotspot{
     fill:transparent;
     stroke:none;
@@ -295,6 +300,37 @@ SVG_ZOOM_JS = r"""
     let mobileHintShown = false;
     let mobileHintTimer = 0;
     const touchPointers = new Map();
+
+    function syncDarkInk(){
+        const root = document.documentElement;
+        let dark = false;
+        for(let node = viewer; node; node = node.parentElement){
+            const color = getComputedStyle(node).backgroundColor;
+            const values = color.match(/[\d.]+/g);
+            if(!values || values.length < 3 || (values.length === 4 && Number(values[3]) < .5)) continue;
+            dark = .2126*Number(values[0]) + .7152*Number(values[1]) + .0722*Number(values[2]) < 128;
+            break;
+        }
+        root.classList.toggle("martonsky-dark-ink",dark);
+        viewer.querySelectorAll("use.pdf-dark-adaptive-ink").forEach(glyph => {
+            if(dark){
+                if(glyph.style.getPropertyValue("fill") !== "rgb(232, 230, 227)") glyph.style.setProperty("fill","#e8e6e3","important");
+            }else if(glyph.style.getPropertyPriority("fill") === "important"){
+                glyph.style.removeProperty("fill");
+            }
+        });
+    }
+    let darkInkFrame = 0;
+    function scheduleDarkInk(){
+        if(darkInkFrame) return;
+        darkInkFrame = requestAnimationFrame(() => { darkInkFrame = 0; syncDarkInk(); });
+    }
+    new MutationObserver(scheduleDarkInk).observe(document.documentElement,{attributes:true});
+    new MutationObserver(scheduleDarkInk).observe(document.head,{childList:true,subtree:true,characterData:true,attributes:true});
+    new MutationObserver(scheduleDarkInk).observe(viewer,{childList:true,subtree:true});
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",scheduleDarkInk);
+    window.setInterval(scheduleDarkInk,1500);
+    scheduleDarkInk();
 
     function pointInRoot(point,matrix){
         return new DOMPoint(point.x,point.y).matrixTransform(matrix);
@@ -2952,6 +2988,17 @@ def convert_pdf_to_svg(
             asset_url_prefix,
             asset_state,
         )
+        # Mark dark neutral glyphs only; leave colored and white artwork ink intact.
+        def mark_adaptive_ink(node, inherited="#000000"):
+            ink = node.get("fill", inherited).strip().lower()
+            if node.tag == f"{{{SVG_NS}}}use" and "data-text" in node.attrib:
+                match = re.fullmatch(r"#([0-9a-f]{6})", ink)
+                rgb = tuple(int(match.group(1)[i:i+2], 16) for i in (0, 2, 4)) if match else None
+                if ink in ("black", "#000") or (rgb and max(rgb) <= 100 and max(rgb)-min(rgb) <= 12):
+                    node.set("class", (node.get("class", "") + " pdf-dark-adaptive-ink").strip())
+            for child in node:
+                mark_adaptive_ink(child, ink)
+        mark_adaptive_ink(page_root)
         prefix_svg_references(page_root, f"p{page_number}_")
         group = ET.SubElement(
             outer,
