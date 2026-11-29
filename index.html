@@ -915,6 +915,9 @@ footer a:hover{
     pointer-events:all;
 }
 
+ .pdf-video-host{position:relative;}
+.pdf-video-player{position:absolute;z-index:5;overflow:hidden;pointer-events:auto;background:#222;}
+.pdf-video-player iframe{display:block;width:100%;height:100%;border:0;}
 .mobile-svg-columns{
     display:flex;
     flex-direction:column;
@@ -1183,6 +1186,7 @@ footer a:hover{
 <li><a href="#" onclick="loadSVG(&quot;pdf/09_pdf/project_BHS_modified.svg&quot;);return false;">project_BHS_modified</a></li>
 <li><a href="#" onclick="loadSVG(&quot;pdf/09_pdf/sicilian myth.svg&quot;);return false;">sicilian myth</a></li>
 <li><a href="#" onclick="loadSVG(&quot;pdf/09_pdf/slime mold project.svg&quot;);return false;">slime mold project</a></li>
+<li><a href="#" onclick="loadSVG(&quot;pdf/09_pdf/VIDEO_PLATFORM_TEST.svg&quot;);return false;">VIDEO_PLATFORM_TEST</a></li>
 <li><a href="#" onclick="loadSVG(&quot;pdf/09_pdf/warriors nppl.svg&quot;);return false;">warriors nppl</a></li>
 </ul></li>
 <li><a href="#" onclick="loadContact();return false;">CONTACT</a></li>
@@ -1941,7 +1945,7 @@ function(){
     <div class="svg-image-magnifier" aria-hidden="true"></div>
 </div>
 
-<script>window.SVG_IMAGE_MANIFEST = {"pdf/01_Illustrations/01_Beyond-Human-Skin.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/03_home-page_2.svg": {"images": 1, "embedded": 1, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/01_Illustrations/03_nipote di prova/01_Beyond-Human-Skin.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/03_nipote di prova/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/03_nipote di prova/03_nipote di prova - Copia/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/04_Beyond-Human-Skin_href.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/05_martina prova 1/01_Beyond-Human-Skin.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/05_martina prova 1/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/01_Cani Grassi.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/02_Topo di plastica.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/03_Beyond_Human_Skin_merged.svg": {"images": 0, "embedded": 0, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/02_Commissioned/04_pippo da solo.svg": {"images": 0, "embedded": 0, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/02_Commissioned/05_Miao con i gattini/01_Cani Grassi.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/05_Miao con i gattini/02_Topo di plastica.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/03_Artist Statement/02_Topo di plastica.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/1_BHS EXHIBITION pdf.svg": {"images": 11, "embedded": 0, "external": 11, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/2_project_BHS_2222 pdf.svg": {"images": 9, "embedded": 0, "external": 9, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/3_slime mold project pdf.svg": {"images": 5, "embedded": 0, "external": 5, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/4_postcards from greece.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/5_postcards from sicily.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/6_sicilian myth.svg": {"images": 3, "embedded": 0, "external": 3, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/BHS EXHIBITION.svg": {"images": 11, "embedded": 0, "external": 11, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/care & relationality.svg": {"images": 7, "embedded": 0, "external": 7, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/luna character.svg": {"images": 3, "embedded": 0, "external": 3, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/postcards from greece 3.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/postcards from greece.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/postcards from sicily.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/project_BHS 2.svg": {"images": 9, "embedded": 0, "external": 9, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/project_BHS_modified.svg": {"images": 9, "embedded": 0, "external": 9, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/sicilian myth.svg": {"images": 3, "embedded": 0, "external": 3, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/slime mold project.svg": {"images": 5, "embedded": 0, "external": 5, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/warriors nppl.svg": {"images": 6, "embedded": 0, "external": 6, "has_text": true, "zoom_enabled": true}, "pdf/home.svg": {"images": 1, "embedded": 1, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/project_BHS.svg": {"images": 6, "embedded": 0, "external": 6, "has_text": true, "zoom_enabled": true}};</script>
+<script>window.SVG_IMAGE_MANIFEST = {"pdf/01_Illustrations/01_Beyond-Human-Skin.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/03_home-page_2.svg": {"images": 1, "embedded": 1, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/01_Illustrations/03_nipote di prova/01_Beyond-Human-Skin.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/03_nipote di prova/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/03_nipote di prova/03_nipote di prova - Copia/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/04_Beyond-Human-Skin_href.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/05_martina prova 1/01_Beyond-Human-Skin.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/05_martina prova 1/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/01_Cani Grassi.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/02_Topo di plastica.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/03_Beyond_Human_Skin_merged.svg": {"images": 0, "embedded": 0, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/02_Commissioned/04_pippo da solo.svg": {"images": 0, "embedded": 0, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/02_Commissioned/05_Miao con i gattini/01_Cani Grassi.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/05_Miao con i gattini/02_Topo di plastica.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/03_Artist Statement/02_Topo di plastica.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/1_BHS EXHIBITION pdf.svg": {"images": 11, "embedded": 0, "external": 11, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/2_project_BHS_2222 pdf.svg": {"images": 9, "embedded": 0, "external": 9, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/3_slime mold project pdf.svg": {"images": 5, "embedded": 0, "external": 5, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/4_postcards from greece.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/5_postcards from sicily.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/6_sicilian myth.svg": {"images": 3, "embedded": 0, "external": 3, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/BHS EXHIBITION.svg": {"images": 11, "embedded": 0, "external": 11, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/care & relationality.svg": {"images": 7, "embedded": 0, "external": 7, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/luna character.svg": {"images": 3, "embedded": 0, "external": 3, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/postcards from greece 3.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/postcards from greece.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/postcards from sicily.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/project_BHS 2.svg": {"images": 9, "embedded": 0, "external": 9, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/project_BHS_modified.svg": {"images": 9, "embedded": 0, "external": 9, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/sicilian myth.svg": {"images": 3, "embedded": 0, "external": 3, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/slime mold project.svg": {"images": 5, "embedded": 0, "external": 5, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/VIDEO_PLATFORM_TEST.svg": {"images": 0, "embedded": 0, "external": 0, "has_text": true, "zoom_enabled": false}, "pdf/09_pdf/warriors nppl.svg": {"images": 6, "embedded": 0, "external": 6, "has_text": true, "zoom_enabled": true}, "pdf/home.svg": {"images": 1, "embedded": 1, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/project_BHS.svg": {"images": 6, "embedded": 0, "external": 6, "has_text": true, "zoom_enabled": true}};</script>
 
 <script>
 (function(){
@@ -3068,8 +3072,9 @@ function(){
     }
 
     function prepareVideoPlayers(svg){
-        const ns = "http://www.w3.org/2000/svg";
-        const htmlNS = "http://www.w3.org/1999/xhtml";
+        const host = svg.parentElement;
+        if(!host) return;
+        host.classList.add("pdf-video-host");
         const view = svg.viewBox.baseVal;
         svg.querySelectorAll(".pdf-video-region").forEach(region => {
             const bounds = elementBoundsInRoot(region, svg);
@@ -3087,22 +3092,44 @@ function(){
                 /^https:\/\/archive\.org\/embed\/[A-Za-z0-9_.-]+$/
             ];
             if(!allowed.some(pattern => pattern.test(embed))) return;
-            const fo = document.createElementNS(ns,"foreignObject");
             const w = Math.min(bounds.width, view.width);
             const h = Math.min(bounds.height, view.height);
-            fo.setAttribute("x", Math.max(view.x, Math.min(cx-w/2, view.x+view.width-w)));
-            fo.setAttribute("y", Math.max(view.y, Math.min(cy-h/2, view.y+view.height-h)));
-            fo.setAttribute("width",w); fo.setAttribute("height",h);
-            const frame = document.createElementNS(htmlNS,"iframe");
-            frame.setAttribute("src",embed);
-            frame.setAttribute("title","Video player");
-            frame.setAttribute("loading","eager");
+            const x = Math.max(view.x, Math.min(cx-w/2, view.x+view.width-w));
+            const y = Math.max(view.y, Math.min(cy-h/2, view.y+view.height-h));
+            const overlay = document.createElement("div");
+            overlay.className = "pdf-video-player";
+            const frame = document.createElement("iframe");
+            frame.src = embed;
+            frame.title = "Video player";
+            frame.loading = "eager";
             frame.setAttribute("allow","autoplay; fullscreen; picture-in-picture; encrypted-media");
             frame.setAttribute("allowfullscreen","");
-            frame.setAttribute("style","display:block;width:100%;height:100%;border:0;background:#fff");
-            fo.setAttribute("class","pdf-video-player");
-            fo.setAttribute("style","pointer-events:all;overflow:hidden");
-            fo.appendChild(frame); svg.appendChild(fo);
+            frame.setAttribute("playsinline","");
+            overlay.appendChild(frame);
+            host.appendChild(overlay);
+            function position(){
+                if(!svg.isConnected || !overlay.isConnected){
+                    observer?.disconnect();
+                    window.removeEventListener("resize",position);
+                    overlay.remove();
+                    return;
+                }
+                const matrix = svg.getScreenCTM();
+                if(!matrix) return;
+                const a = new DOMPoint(x,y).matrixTransform(matrix);
+                const b = new DOMPoint(x+w,y+h).matrixTransform(matrix);
+                const r = host.getBoundingClientRect();
+                overlay.style.left = (a.x-r.left-host.clientLeft+host.scrollLeft)+"px";
+                overlay.style.top = (a.y-r.top-host.clientTop+host.scrollTop)+"px";
+                overlay.style.width = Math.abs(b.x-a.x)+"px";
+                overlay.style.height = Math.abs(b.y-a.y)+"px";
+            }
+            const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(position) : null;
+            observer?.observe(svg);
+            observer?.observe(host);
+            window.addEventListener("resize",position);
+            position();
+            requestAnimationFrame(position);
         });
     }
 
@@ -3257,6 +3284,7 @@ function(){
        The current template calls prepareProjectSvgLayout() directly and waits
        for it before revealing the project. */
     const observer = new MutationObserver(() => {
+        if(!viewer.querySelector("svg")) viewer.querySelectorAll(".pdf-video-player").forEach(node => node.remove());
         window.clearTimeout(fallbackTimer);
         fallbackTimer = window.setTimeout(() => {
             if(

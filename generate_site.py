@@ -27,7 +27,7 @@ BASE_DIR = Path("pdf")
 TEMPLATE_FILE = Path("site_template.html")
 OUTPUT_FILE = Path("index.html")
 SUPPORTED_EXTENSIONS = {".html", ".htm", ".svg"}
-PDF_CONVERTER_VERSION = "8"
+PDF_CONVERTER_VERSION = "9"
 PDF_PREVIEW_MAX_EDGE = 2200
 PDF_PREVIEW_WEBP_QUALITY = 84
 SVG_NS = "http://www.w3.org/2000/svg"
@@ -52,6 +52,9 @@ SVG_ZOOM_CSS = r"""
     pointer-events:all;
 }
 
+ .pdf-video-host{position:relative;}
+.pdf-video-player{position:absolute;z-index:5;overflow:hidden;pointer-events:auto;background:#222;}
+.pdf-video-player iframe{display:block;width:100%;height:100%;border:0;}
 .mobile-svg-columns{
     display:flex;
     flex-direction:column;
@@ -1386,8 +1389,9 @@ SVG_ZOOM_JS = r"""
     }
 
     function prepareVideoPlayers(svg){
-        const ns = "http://www.w3.org/2000/svg";
-        const htmlNS = "http://www.w3.org/1999/xhtml";
+        const host = svg.parentElement;
+        if(!host) return;
+        host.classList.add("pdf-video-host");
         const view = svg.viewBox.baseVal;
         svg.querySelectorAll(".pdf-video-region").forEach(region => {
             const bounds = elementBoundsInRoot(region, svg);
@@ -1405,22 +1409,44 @@ SVG_ZOOM_JS = r"""
                 /^https:\/\/archive\.org\/embed\/[A-Za-z0-9_.-]+$/
             ];
             if(!allowed.some(pattern => pattern.test(embed))) return;
-            const fo = document.createElementNS(ns,"foreignObject");
             const w = Math.min(bounds.width, view.width);
             const h = Math.min(bounds.height, view.height);
-            fo.setAttribute("x", Math.max(view.x, Math.min(cx-w/2, view.x+view.width-w)));
-            fo.setAttribute("y", Math.max(view.y, Math.min(cy-h/2, view.y+view.height-h)));
-            fo.setAttribute("width",w); fo.setAttribute("height",h);
-            const frame = document.createElementNS(htmlNS,"iframe");
-            frame.setAttribute("src",embed);
-            frame.setAttribute("title","Video player");
-            frame.setAttribute("loading","eager");
+            const x = Math.max(view.x, Math.min(cx-w/2, view.x+view.width-w));
+            const y = Math.max(view.y, Math.min(cy-h/2, view.y+view.height-h));
+            const overlay = document.createElement("div");
+            overlay.className = "pdf-video-player";
+            const frame = document.createElement("iframe");
+            frame.src = embed;
+            frame.title = "Video player";
+            frame.loading = "eager";
             frame.setAttribute("allow","autoplay; fullscreen; picture-in-picture; encrypted-media");
             frame.setAttribute("allowfullscreen","");
-            frame.setAttribute("style","display:block;width:100%;height:100%;border:0;background:#fff");
-            fo.setAttribute("class","pdf-video-player");
-            fo.setAttribute("style","pointer-events:all;overflow:hidden");
-            fo.appendChild(frame); svg.appendChild(fo);
+            frame.setAttribute("playsinline","");
+            overlay.appendChild(frame);
+            host.appendChild(overlay);
+            function position(){
+                if(!svg.isConnected || !overlay.isConnected){
+                    observer?.disconnect();
+                    window.removeEventListener("resize",position);
+                    overlay.remove();
+                    return;
+                }
+                const matrix = svg.getScreenCTM();
+                if(!matrix) return;
+                const a = new DOMPoint(x,y).matrixTransform(matrix);
+                const b = new DOMPoint(x+w,y+h).matrixTransform(matrix);
+                const r = host.getBoundingClientRect();
+                overlay.style.left = (a.x-r.left-host.clientLeft+host.scrollLeft)+"px";
+                overlay.style.top = (a.y-r.top-host.clientTop+host.scrollTop)+"px";
+                overlay.style.width = Math.abs(b.x-a.x)+"px";
+                overlay.style.height = Math.abs(b.y-a.y)+"px";
+            }
+            const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(position) : null;
+            observer?.observe(svg);
+            observer?.observe(host);
+            window.addEventListener("resize",position);
+            position();
+            requestAnimationFrame(position);
         });
     }
 
@@ -1575,6 +1601,7 @@ SVG_ZOOM_JS = r"""
        The current template calls prepareProjectSvgLayout() directly and waits
        for it before revealing the project. */
     const observer = new MutationObserver(() => {
+        if(!viewer.querySelector("svg")) viewer.querySelectorAll(".pdf-video-player").forEach(node => node.remove());
         window.clearTimeout(fallbackTimer);
         fallbackTimer = window.setTimeout(() => {
             if(
@@ -2166,9 +2193,11 @@ def pdf_video_regions(page):
         return video_embed_url(uri) is not None
     candidates = []
     obstacles = []
+    text_blocks = []
     for block in page.get_text("dict").get("blocks", []):
         if block.get("type") != 0:
             continue
+        text_blocks.append(pymupdf.Rect(block["bbox"]))
         for line in block.get("lines", []):
             text = "".join(span.get("text", "") for span in line.get("spans", []))
             rect = pymupdf.Rect(line["bbox"])
@@ -2190,31 +2219,31 @@ def pdf_video_regions(page):
         embed = video_embed_url(uri)
         if not embed:
             continue
-        # Keep the original URL's centre; expand only into unoccupied space.
+        # Infer the column from nearby text blocks sharing the URL's left edge.
         cx, cy = (rect.x0 + rect.x1)/2, (rect.y0 + rect.y1)/2
-        limit = min(page.rect.width * .46, 2*(cx-page.rect.x0), 2*(page.rect.x1-cx), 32/9*(cy-page.rect.y0), 32/9*(page.rect.y1-cy))
+        tolerance = page.rect.width * .025
+        aligned = [r for r in text_blocks if abs(r.x0-rect.x0) <= tolerance
+                   and r.y0 < rect.y0 and not r.intersects(rect)]
+        if aligned:
+            nearest = sorted(aligned, key=lambda r: abs(rect.y0-r.y1))[:4]
+            left = min(r.x0 for r in nearest)
+            right = max(r.x1 for r in nearest)
+            cx = (left+right)/2
+            limit = min(right-left, page.rect.width*.46)
+        else:
+            limit = min(page.rect.width*.46, 2*(cx-page.rect.x0), 2*(page.rect.x1-cx))
         others = [o for o in obstacles if not (o.intersects(rect) and o.get_area() <= rect.get_area()*1.5)]
         others.extend(r for _, _, r in result)
         chosen = None
         for fraction in (1, .9, .8, .7, .6, .5, .4, .3, .2):
-            w = limit * fraction
-            h = w * 9/16
-            box = pymupdf.Rect(cx-w/2, cy-h/2, cx+w/2, cy+h/2)
-            if box.contains(rect) and not any(box.intersects(o) for o in others):
-                chosen = box
-                break
-        if chosen is None:
-            # Try a smaller player aligned with the URL, without covering other content.
-            for w in (page.rect.width*.35, page.rect.width*.28, page.rect.width*.22, page.rect.width*.18, page.rect.width*.15, page.rect.width*.12):
-                h = w*9/16
-                for x in (rect.x0, cx-w/2, rect.x1-w):
-                    for y in (rect.y0, cy-h/2, rect.y1-h, page.rect.y1-h):
-                        box = pymupdf.Rect(x,y,x+w,y+h)
-                        if page.rect.contains(box) and box.intersects(rect) and not any(box.intersects(o) for o in others):
-                            chosen = box
-                            break
-                    if chosen is not None: break
-                if chosen is not None: break
+            w = limit*fraction
+            h = w*9/16
+            for y in (rect.y0, cy-h/2, rect.y1-h, page.rect.y1-h):
+                box = pymupdf.Rect(cx-w/2,y,cx+w/2,y+h)
+                if page.rect.contains(box) and box.intersects(rect) and not any(box.intersects(o) for o in others):
+                    chosen = box
+                    break
+            if chosen is not None: break
         if chosen is not None:
             result.append((uri, embed, chosen))
     return result
