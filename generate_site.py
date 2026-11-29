@@ -27,7 +27,7 @@ BASE_DIR = Path("pdf")
 TEMPLATE_FILE = Path("site_template.html")
 OUTPUT_FILE = Path("index.html")
 SUPPORTED_EXTENSIONS = {".html", ".htm", ".svg"}
-PDF_CONVERTER_VERSION = "9"
+PDF_CONVERTER_VERSION = "10"
 PDF_PREVIEW_MAX_EDGE = 2200
 PDF_PREVIEW_WEBP_QUALITY = 84
 SVG_NS = "http://www.w3.org/2000/svg"
@@ -2219,6 +2219,18 @@ def pdf_video_regions(page):
         embed = video_embed_url(uri)
         if not embed:
             continue
+        # Prefer a matching column from substantial visual blocks, including
+        # adjacent pages of the same size (the document's recurring grid).
+        page_width = page.rect.width
+        visual_columns = []
+        for number in range(max(0, page.number-1), min(len(page.parent), page.number+2)):
+            other_page = page.parent[number]
+            if abs(other_page.rect.width-page_width)>1 or abs(other_page.rect.height-page.rect.height)>1:
+                continue
+            for image in other_page.get_image_info():
+                r = pymupdf.Rect(image["bbox"])
+                if .25*page_width <= r.width <= .49*page_width and r.height >= .12*page.rect.height and r.x0 <= rect.x0 <= r.x1 and r.x0 <= (rect.x0+rect.x1)/2 <= r.x1:
+                    visual_columns.append((number != page.number, abs(r.x0-rect.x0), r))
         # Infer the column from nearby text blocks sharing the URL's left edge.
         cx, cy = (rect.x0 + rect.x1)/2, (rect.y0 + rect.y1)/2
         tolerance = page.rect.width * .025
@@ -2232,6 +2244,10 @@ def pdf_video_regions(page):
             limit = min(right-left, page.rect.width*.46)
         else:
             limit = min(page.rect.width*.46, 2*(cx-page.rect.x0), 2*(page.rect.x1-cx))
+        if visual_columns:
+            _, _, column = min(visual_columns, key=lambda item: (item[0], item[1]))
+            cx = (column.x0+column.x1)/2
+            limit = column.width
         others = [o for o in obstacles if not (o.intersects(rect) and o.get_area() <= rect.get_area()*1.5)]
         others.extend(r for _, _, r in result)
         chosen = None
