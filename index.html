@@ -1132,6 +1132,15 @@ html.martonsky-dark-ink #svgViewer svg use.pdf-dark-adaptive-ink {
     nav > ul { gap: clamp(12px, 1.5vw, 28px); }
 }
 
+
+/* Desktop footer typography and social icons; mobile remains unchanged. */
+@media (min-width: 801px) {
+    footer { font-size: clamp(14px, 1.22vw, 20px); line-height: 1.3; }
+    footer .social-links { gap: clamp(16px, 1.5vw, 24px); margin-bottom: 16px; }
+    footer .social-links a { width: 34px; height: 34px; }
+    footer .social-links svg { width: 30px; height: 30px; }
+}
+
 </style>
 </head>
 
