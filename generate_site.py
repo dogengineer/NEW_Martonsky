@@ -27,7 +27,7 @@ BASE_DIR = Path("pdf")
 TEMPLATE_FILE = Path("site_template.html")
 OUTPUT_FILE = Path("index.html")
 SUPPORTED_EXTENSIONS = {".html", ".htm", ".svg"}
-PDF_CONVERTER_VERSION = "11"
+PDF_CONVERTER_VERSION = "12"
 PDF_PREVIEW_MAX_EDGE = 2200
 PDF_PREVIEW_WEBP_QUALITY = 84
 SVG_NS = "http://www.w3.org/2000/svg"
@@ -2280,7 +2280,7 @@ def pdf_video_regions(page):
             limit = min(right-left, page.rect.width*.46)
         else:
             limit = min(page.rect.width*.46, 2*(cx-page.rect.x0), 2*(page.rect.x1-cx))
-        if visual_columns:
+        if visual_columns and len(aligned) < 2:
             _, _, column = min(visual_columns, key=lambda item: (item[0], item[1]))
             cx = (column.x0+column.x1)/2
             limit = column.width
@@ -2301,6 +2301,42 @@ def pdf_video_regions(page):
     return result
 
 
+def video_clean_svg(page):
+    """Remove replaced link text and small white link masks, not artwork."""
+    videos = pdf_video_regions(page)
+    if not videos:
+        return page.get_svg_image(text_as_path=True)
+    urls = {uri for uri, _, _ in videos}
+    targets = []
+    for block in page.get_text("dict").get("blocks", []):
+        for line in block.get("lines", []):
+            if "".join(span.get("text", "") for span in line.get("spans", [])).strip() in urls:
+                targets.append(pymupdf.Rect(line["bbox"]))
+    for link in page.get_links():
+        if link.get("uri", "").strip() in urls:
+            targets.append(pymupdf.Rect(link["from"]))
+    if not targets:
+        return page.get_svg_image(text_as_path=True)
+    with pymupdf.open() as copy:
+        copy.insert_pdf(page.parent, from_page=page.number, to_page=page.number)
+        clean = copy[0]
+        for target in targets:
+            clean.add_redact_annot(target, fill=False, cross_out=False)
+        clean.apply_redactions(images=0, graphics=0, text=0)
+        # Remove only small, white rectangular masks intersecting a replaced URL.
+        for drawing in page.get_drawings():
+            r = drawing["rect"]
+            if (drawing.get("fill") == (1.0, 1.0, 1.0)
+                and len(drawing.get("items", [])) == 1
+                and drawing["items"][0][0] == "re"
+                and any(r.intersects(t) and r.height <= t.height*1.5
+                        and r.width <= t.width*1.1 for t in targets)):
+                clean.add_redact_annot(pymupdf.Rect(r.x0-2,r.y0-2,r.x1+2,r.y1+2), fill=False, cross_out=False)
+        if any(True for _ in (clean.annots() or [])):
+            clean.apply_redactions(images=0, graphics=1, text=1)
+        return clean.get_svg_image(text_as_path=True)
+
+
 def append_pdf_link_layer(group, page, page_number) -> int:
     """Preserve safe external PDF hyperlinks as clickable SVG regions."""
     layer = ET.SubElement(
@@ -2316,12 +2352,6 @@ def append_pdf_link_layer(group, page, page_number) -> int:
     count = 0
     videos = pdf_video_regions(page)
     for uri, embed, rectangle in videos:
-        for block in page.get_text("dict").get("blocks", []):
-            for line in block.get("lines", []):
-                text = "".join(span.get("text", "") for span in line.get("spans", [])).strip()
-                r = pymupdf.Rect(line["bbox"])
-                if text == uri and r.intersects(rectangle) and not rectangle.contains(r):
-                    ET.SubElement(layer, f"{{{SVG_NS}}}rect", {"x": str(r.x0), "y": str(r.y0), "width": str(r.width), "height": str(r.height), "fill": "white"})
         anchor = ET.SubElement(layer, f"{{{SVG_NS}}}a", {"href": uri, "target": "_blank", "rel": "noopener noreferrer"})
         ET.SubElement(anchor, f"{{{SVG_NS}}}rect", {
             "x": str(rectangle.x0), "y": str(rectangle.y0),
@@ -2335,7 +2365,7 @@ def append_pdf_link_layer(group, page, page_number) -> int:
         count += 1
     for link in page.get_links():
         if link.get("from") is not None and any(
-            (link.get("uri") or "").strip() == uri and box.contains(pymupdf.Rect(link["from"]))
+            (link.get("uri") or "").strip() == uri 
             for uri, _, box in videos
         ):
             continue
@@ -2976,7 +3006,7 @@ def convert_pdf_to_svg(
     link_count = 0
     for page_number, page in enumerate(document, start=1):
         width, height = page_sizes[page_number - 1]
-        page_root = ET.fromstring(page.get_svg_image(text_as_path=True))
+        page_root = ET.fromstring(video_clean_svg(page))
         page_image_count, _composite_count = add_pdf_lightbox_sources(
             document,
             page,
