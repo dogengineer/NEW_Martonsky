@@ -1141,6 +1141,19 @@ html.martonsky-dark-ink #svgViewer svg use.pdf-dark-adaptive-ink {
     footer .social-links svg { width: 30px; height: 30px; }
 }
 
+
+/* Mobile accordion: ignore sticky touch hover and follow expanded state. */
+@media (max-width: 800px) {
+    #mainMenu .top-menu-item > .submenu,
+    #mainMenu .has-submenu > .submenu {
+        display: none !important;
+    }
+    #mainMenu .top-menu-item.mobile-expanded > .submenu,
+    #mainMenu .has-submenu.mobile-expanded > .submenu {
+        display: block !important;
+    }
+}
+
 </style>
 </head>
 

@@ -3241,6 +3241,8 @@ def main():
     # Desktop-only navigation sizing.
     output = output.replace("</style>", '\n/* Desktop navigation typography; mobile remains unchanged. */\n@media (min-width: 801px) {\n    nav a, nav .menu-label, nav .submenu-label, nav .empty-item {\n        font-size: clamp(14px, 1.22vw, 20px);\n    }\n    nav > ul { gap: clamp(12px, 1.5vw, 28px); }\n}\n\n</style>', 1)
     output = output.replace("</style>", '\n/* Desktop footer typography and social icons; mobile remains unchanged. */\n@media (min-width: 801px) {\n    footer { font-size: clamp(14px, 1.22vw, 20px); line-height: 1.3; }\n    footer .social-links { gap: clamp(16px, 1.5vw, 24px); margin-bottom: 16px; }\n    footer .social-links a { width: 34px; height: 34px; }\n    footer .social-links svg { width: 30px; height: 30px; }\n}\n\n</style>', 1)
+    # Mobile accordion visibility must not depend on sticky touch hover.
+    output = output.replace("</style>", '\n/* Mobile accordion: ignore sticky touch hover and follow expanded state. */\n@media (max-width: 800px) {\n    #mainMenu .top-menu-item > .submenu,\n    #mainMenu .has-submenu > .submenu {\n        display: none !important;\n    }\n    #mainMenu .top-menu-item.mobile-expanded > .submenu,\n    #mainMenu .has-submenu.mobile-expanded > .submenu {\n        display: block !important;\n    }\n}\n\n</style>', 1)
     OUTPUT_FILE.write_text(output, encoding="utf-8")
 
     progress("Generazione complessiva", 4, 4)
