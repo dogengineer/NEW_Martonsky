@@ -8,6 +8,11 @@ import json
 import shutil
 import statistics
 import sys
+import os
+import time
+import webbrowser
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from functools import partial
 import xml.etree.ElementTree as ET
 from io import BytesIO
 from urllib.parse import quote, unquote_to_bytes
@@ -22,7 +27,7 @@ BASE_DIR = Path("pdf")
 TEMPLATE_FILE = Path("site_template.html")
 OUTPUT_FILE = Path("index.html")
 SUPPORTED_EXTENSIONS = {".html", ".htm", ".svg"}
-PDF_CONVERTER_VERSION = "4"
+PDF_CONVERTER_VERSION = "8"
 PDF_PREVIEW_MAX_EDGE = 2200
 PDF_PREVIEW_WEBP_QUALITY = 84
 SVG_NS = "http://www.w3.org/2000/svg"
@@ -1380,6 +1385,45 @@ SVG_ZOOM_JS = r"""
         }
     }
 
+    function prepareVideoPlayers(svg){
+        const ns = "http://www.w3.org/2000/svg";
+        const htmlNS = "http://www.w3.org/1999/xhtml";
+        const view = svg.viewBox.baseVal;
+        svg.querySelectorAll(".pdf-video-region").forEach(region => {
+            const bounds = elementBoundsInRoot(region, svg);
+            if(!bounds) return;
+            const cx = bounds.x + bounds.width/2, cy = bounds.y + bounds.height/2;
+            if(cx < view.x || cx >= view.x+view.width || cy < view.y || cy >= view.y+view.height) return;
+            const embed = region.getAttribute("data-video-embed");
+            const allowed = [
+                /^https:\/\/player\.vimeo\.com\/video\/\d+(?:\?h=[a-zA-Z0-9]+)?$/,
+                /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}$/,
+                /^https:\/\/www\.dailymotion\.com\/embed\/video\/[A-Za-z0-9]+$/,
+                /^https:\/\/www\.tiktok\.com\/player\/v1\/\d+$/,
+                /^https:\/\/www\.instagram\.com\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/embed\/$/,
+                /^https:\/\/www\.facebook\.com\/plugins\/video\.php\?href=[A-Za-z0-9%+_.~-]+$/,
+                /^https:\/\/archive\.org\/embed\/[A-Za-z0-9_.-]+$/
+            ];
+            if(!allowed.some(pattern => pattern.test(embed))) return;
+            const fo = document.createElementNS(ns,"foreignObject");
+            const w = Math.min(bounds.width, view.width);
+            const h = Math.min(bounds.height, view.height);
+            fo.setAttribute("x", Math.max(view.x, Math.min(cx-w/2, view.x+view.width-w)));
+            fo.setAttribute("y", Math.max(view.y, Math.min(cy-h/2, view.y+view.height-h)));
+            fo.setAttribute("width",w); fo.setAttribute("height",h);
+            const frame = document.createElementNS(htmlNS,"iframe");
+            frame.setAttribute("src",embed);
+            frame.setAttribute("title","Video player");
+            frame.setAttribute("loading","eager");
+            frame.setAttribute("allow","autoplay; fullscreen; picture-in-picture; encrypted-media");
+            frame.setAttribute("allowfullscreen","");
+            frame.setAttribute("style","display:block;width:100%;height:100%;border:0;background:#fff");
+            fo.setAttribute("class","pdf-video-player");
+            fo.setAttribute("style","pointer-events:all;overflow:hidden");
+            fo.appendChild(frame); svg.appendChild(fo);
+        });
+    }
+
     function prepareSvg(svg){
         if(svg.dataset.zoomReady === "true"){
             return;
@@ -1396,6 +1440,7 @@ SVG_ZOOM_JS = r"""
         /* A full-page SVG containing only an image does not need a lightbox. */
         if(!hasText){
             promotePdfLinks(svg,linkHotspots);
+            prepareVideoPlayers(svg);
             return;
         }
 
@@ -1457,6 +1502,7 @@ SVG_ZOOM_JS = r"""
            cover PDF annotations. Re-create the links in root coordinates so
            they always remain the uppermost interactive layer. */
         promotePdfLinks(svg,linkHotspots);
+        prepareVideoPlayers(svg);
     }
 
     function nextFrame(){
@@ -1778,6 +1824,13 @@ def svg_content_images(root: ET.Element):
             result.append(element)
     return result
 
+def progress(label, done, total, detail=""):
+    percent = int(100 * done / total) if total else 100
+    filled = percent * 24 // 100
+    bar = "#" * filled + "-" * (24 - filled)
+    print(f"[{bar}] {percent:3d}% | {label} ({done}/{total}) {detail}", flush=True)
+
+
 def analyze_svg_images():
     """Scan every SVG recursively and describe its embedded image elements."""
     manifest = {}
@@ -1790,7 +1843,9 @@ def analyze_svg_images():
         key=lambda path: path.as_posix().lower()
     )
 
-    for svg_path in svg_files:
+    progress("Analisi SVG e immagini", 0, len(svg_files))
+    for number, svg_path in enumerate(svg_files, 1):
+        print(f"  Analisi: {svg_path}", flush=True)
         try:
             root = ET.parse(svg_path).getroot()
             images = svg_content_images(root)
@@ -1832,6 +1887,8 @@ def analyze_svg_images():
                 "zoom_enabled": False,
                 "error": str(error),
             }
+
+        progress("Analisi SVG e immagini", number, len(svg_files))
 
     return manifest
 
@@ -2062,6 +2119,107 @@ def append_searchable_text_layer(group, page, page_number, faces) -> int:
     return count
 
 
+def video_embed_url(uri):
+    from urllib.parse import urlsplit, parse_qs, urlencode
+    try:
+        parsed = urlsplit(uri)
+    except ValueError:
+        return None
+    if parsed.scheme not in ("http", "https") or parsed.username or parsed.password:
+        return None
+    host = parsed.hostname or ""
+    path = parsed.path.rstrip("/")
+    q = parse_qs(parsed.query)
+    def capture(regex):
+        m = re.fullmatch(regex, path)
+        return m.group(1) if m else None
+    if host in ("vimeo.com", "www.vimeo.com", "player.vimeo.com"):
+        m = re.fullmatch(r"/(?:video/)?(\d+)(?:/([A-Za-z0-9]+))?", path)
+        if m:
+            h = m.group(2) or q.get("h", [""])[0]
+            return "https://player.vimeo.com/video/" + m.group(1) + ("?h=" + h if re.fullmatch(r"[A-Za-z0-9]+", h) else "")
+    if host in ("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtube-nocookie.com"):
+        v = q.get("v", [""])[0] if path == "/watch" else capture(r"/(?:shorts/|embed/|live/)?([A-Za-z0-9_-]{11})")
+        if v and re.fullmatch(r"[A-Za-z0-9_-]{11}", v):
+            return "https://www.youtube-nocookie.com/embed/" + v
+    if host in ("dailymotion.com", "www.dailymotion.com", "dai.ly"):
+        v = capture(r"/(?:embed/video/|video/)?([A-Za-z0-9]+)(?:_[^/]+)?")
+        if v: return "https://www.dailymotion.com/embed/video/" + v
+    if host in ("tiktok.com", "www.tiktok.com"):
+        v = capture(r"/@[^/]+/video/(\d+)")
+        if v: return "https://www.tiktok.com/player/v1/" + v
+    if host in ("instagram.com", "www.instagram.com"):
+        m = re.fullmatch(r"/(p|reel|tv)/([A-Za-z0-9_-]+)(?:/embed)?", path)
+        if m: return "https://www.instagram.com/" + m.group(1) + "/" + m.group(2) + "/embed/"
+    if host in ("facebook.com", "www.facebook.com", "m.facebook.com"):
+        if re.fullmatch(r"/(?:[^/]+/videos/\d+|reel/\d+)", path) or (path == "/watch" and re.fullmatch(r"\d+", q.get("v", [""])[0])):
+            return "https://www.facebook.com/plugins/video.php?" + urlencode({"href": uri})
+    if host in ("archive.org", "www.archive.org"):
+        v = capture(r"/(?:details|embed)/([A-Za-z0-9_.-]+)")
+        if v: return "https://archive.org/embed/" + v
+    return None
+
+
+def pdf_video_regions(page):
+    """Find supported video URLs in text and link annotations."""
+    def supported(uri):
+        return video_embed_url(uri) is not None
+    candidates = []
+    obstacles = []
+    for block in page.get_text("dict").get("blocks", []):
+        if block.get("type") != 0:
+            continue
+        for line in block.get("lines", []):
+            text = "".join(span.get("text", "") for span in line.get("spans", []))
+            rect = pymupdf.Rect(line["bbox"])
+            obstacles.append(rect)
+            match = supported(text.strip())
+            if match:
+                candidates.append((text.strip(), rect))
+    for link in page.get_links():
+        uri = (link.get("uri") or "").strip()
+        if supported(uri) and link.get("from") is not None:
+            rect = pymupdf.Rect(link["from"])
+            if not any(uri.split("?")[0] == u.split("?")[0] and rect.intersects(r) for u, r in candidates):
+                candidates.append((uri, rect))
+    obstacles.extend(pymupdf.Rect(i["bbox"]) for i in page.get_image_info())
+    result = []
+    for uri, rect in candidates:
+        if rect.is_empty or rect.is_infinite:
+            continue
+        embed = video_embed_url(uri)
+        if not embed:
+            continue
+        # Keep the original URL's centre; expand only into unoccupied space.
+        cx, cy = (rect.x0 + rect.x1)/2, (rect.y0 + rect.y1)/2
+        limit = min(page.rect.width * .46, 2*(cx-page.rect.x0), 2*(page.rect.x1-cx), 32/9*(cy-page.rect.y0), 32/9*(page.rect.y1-cy))
+        others = [o for o in obstacles if not (o.intersects(rect) and o.get_area() <= rect.get_area()*1.5)]
+        others.extend(r for _, _, r in result)
+        chosen = None
+        for fraction in (1, .9, .8, .7, .6, .5, .4, .3, .2):
+            w = limit * fraction
+            h = w * 9/16
+            box = pymupdf.Rect(cx-w/2, cy-h/2, cx+w/2, cy+h/2)
+            if box.contains(rect) and not any(box.intersects(o) for o in others):
+                chosen = box
+                break
+        if chosen is None:
+            # Try a smaller player aligned with the URL, without covering other content.
+            for w in (page.rect.width*.35, page.rect.width*.28, page.rect.width*.22, page.rect.width*.18, page.rect.width*.15, page.rect.width*.12):
+                h = w*9/16
+                for x in (rect.x0, cx-w/2, rect.x1-w):
+                    for y in (rect.y0, cy-h/2, rect.y1-h, page.rect.y1-h):
+                        box = pymupdf.Rect(x,y,x+w,y+h)
+                        if page.rect.contains(box) and box.intersects(rect) and not any(box.intersects(o) for o in others):
+                            chosen = box
+                            break
+                    if chosen is not None: break
+                if chosen is not None: break
+        if chosen is not None:
+            result.append((uri, embed, chosen))
+    return result
+
+
 def append_pdf_link_layer(group, page, page_number) -> int:
     """Preserve safe external PDF hyperlinks as clickable SVG regions."""
     layer = ET.SubElement(
@@ -2075,7 +2233,31 @@ def append_pdf_link_layer(group, page, page_number) -> int:
     )
 
     count = 0
+    videos = pdf_video_regions(page)
+    for uri, embed, rectangle in videos:
+        for block in page.get_text("dict").get("blocks", []):
+            for line in block.get("lines", []):
+                text = "".join(span.get("text", "") for span in line.get("spans", [])).strip()
+                r = pymupdf.Rect(line["bbox"])
+                if text == uri and r.intersects(rectangle) and not rectangle.contains(r):
+                    ET.SubElement(layer, f"{{{SVG_NS}}}rect", {"x": str(r.x0), "y": str(r.y0), "width": str(r.width), "height": str(r.height), "fill": "white"})
+        anchor = ET.SubElement(layer, f"{{{SVG_NS}}}a", {"href": uri, "target": "_blank", "rel": "noopener noreferrer"})
+        ET.SubElement(anchor, f"{{{SVG_NS}}}rect", {
+            "x": str(rectangle.x0), "y": str(rectangle.y0),
+            "width": str(rectangle.width), "height": str(rectangle.height),
+            "fill": "#222222", "class": "pdf-video-region", "data-video-embed": embed,
+        })
+        ET.SubElement(anchor, f"{{{SVG_NS}}}path", {
+            "d": f"M {rectangle.x0+rectangle.width*.47} {rectangle.y0+rectangle.height*.43} l {rectangle.width*.09} {rectangle.height*.07} l {-rectangle.width*.09} {rectangle.height*.07} Z",
+            "fill": "white", "pointer-events": "none",
+        })
+        count += 1
     for link in page.get_links():
+        if link.get("from") is not None and any(
+            (link.get("uri") or "").strip() == uri and box.contains(pymupdf.Rect(link["from"]))
+            for uri, _, box in videos
+        ):
+            continue
         uri = (link.get("uri") or "").strip()
         if not re.match(r"^(?:https?://|mailto:)", uri, flags=re.I):
             continue
@@ -2424,6 +2606,9 @@ def pdf_page_layout_items(page, offset_x: float, offset_y: float):
             "kind": "image",
         })
 
+    for _, _, box in pdf_video_regions(page):
+        items.append({"x": box.x0 + offset_x, "y": box.y0 + offset_y,
+                      "width": box.width, "height": box.height, "kind": "image"})
     for item in items:
         item["center_x"] = item["x"] + item["width"] / 2
         item["center_y"] = item["y"] + item["height"] / 2
@@ -2785,7 +2970,9 @@ def convert_project_pdfs(force=False):
         ),
         key=lambda path: path.as_posix().lower(),
     )
-    for pdf_path in pdf_files:
+    progress("Conversione PDF / SVG", 0, len(pdf_files))
+    for number, pdf_path in enumerate(pdf_files, 1):
+        print(f"  PDF: {pdf_path}", flush=True)
         svg_path = pdf_path.with_suffix(".svg")
         pdf_hash = file_sha256(pdf_path)
         if (
@@ -2798,6 +2985,7 @@ def convert_project_pdfs(force=False):
                 "svg": svg_path,
                 "status": "aggiornato",
             })
+            progress("Conversione PDF / SVG", number, len(pdf_files), "gia aggiornato")
             continue
 
         temporary_path = svg_path.with_name(svg_path.name + ".tmp")
@@ -2836,6 +3024,7 @@ def convert_project_pdfs(force=False):
                 "status": "errore",
                 "error": str(error),
             })
+        progress("Conversione PDF / SVG", number, len(pdf_files), results[-1]["status"])
     return results
 
 def inject_project_runtime(template: str, svg_manifest) -> str:
@@ -2878,6 +3067,9 @@ def inject_project_runtime(template: str, svg_manifest) -> str:
     )
 
 def main():
+    started = time.monotonic()
+    print("\n" + "=" * 58 + "\n  M A R T O N S K Y  |  STATIC WEBSITE GENERATOR\n" + "=" * 58, flush=True)
+    progress("Generazione complessiva", 0, 4)
     force_conversion = "--force-pdf-conversion" in sys.argv[1:]
     conversion_results = convert_project_pdfs(force=force_conversion)
     converted_count = sum(
@@ -2904,9 +3096,14 @@ def main():
             f"Conversione fallita per {conversion_error_count} PDF"
         )
 
+    progress("Generazione complessiva", 1, 4)
+    print("  Lettura template e costruzione menu...", flush=True)
     template = TEMPLATE_FILE.read_text(encoding="utf-8")
     navigation = render_navigation()
+    progress("Generazione complessiva", 2, 4)
     svg_manifest = analyze_svg_images()
+    progress("Generazione complessiva", 3, 4)
+    print("  Inserimento runtime video, zoom e layout mobile...", flush=True)
 
     if "{{NAVIGATION}}" not in template:
         raise RuntimeError(
@@ -2914,10 +3111,15 @@ def main():
         )
 
     output = template.replace("{{NAVIGATION}}", navigation)
+    # Revalidate SVG files so browsers do not retain pre-conversion copies.
+    output = output.replace("await fetch(url);", "await fetch(url, {cache: 'no-cache'});")
     output = inject_project_runtime(output, svg_manifest)
+    # Disable project entrance effects, preserving the loading spinner and layout preparation.
+    output = output.replace("</style>", "\n.project-curtain-enter, .animation-page-enter { animation: none !important; filter: none !important; transform: none !important; clip-path: none !important; }\n</style>", 1)
     OUTPUT_FILE.write_text(output, encoding="utf-8")
 
-    print(f"Creato {OUTPUT_FILE}")
+    progress("Generazione complessiva", 4, 4)
+    print(f"Creato {OUTPUT_FILE} in {time.monotonic() - started:.1f} s")
     print(f"Cartella analizzata: {BASE_DIR.resolve()}")
 
     svg_count = len(svg_manifest)
@@ -2945,5 +3147,38 @@ def main():
                 f"{info['external']} esterne; {zoom_status})"
             )
 
+def serve_local():
+    handler = partial(SimpleHTTPRequestHandler, directory=str(OUTPUT_FILE.resolve().parent))
+    server = None
+    for port in range(8000, 8011):
+        try:
+            server = ThreadingHTTPServer(("127.0.0.1", port), handler)
+            break
+        except OSError as error:
+            if error.errno not in (98, 48, 10048):
+                raise
+    if server is None:
+        raise RuntimeError("Nessuna porta disponibile tra 8000 e 8010")
+    url = f"http://localhost:{server.server_port}/"
+    with server:
+        print(f"\nServer locale attivo: {url}", flush=True)
+        print("Premi Ctrl+C per arrestarlo.", flush=True)
+        if "--no-browser" not in sys.argv:
+            try:
+                if not webbrowser.open(url):
+                    print("Apri manualmente il link sopra.", flush=True)
+            except Exception as error:
+                print(f"Browser non aperto: {error}", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            print("\nServer arrestato.")
+
+
 if __name__ == "__main__":
     main()
+    if "--no-serve" not in sys.argv and not any(
+        os.environ.get(key, "").lower() in ("true", "1", "yes")
+        for key in ("CI", "GITHUB_ACTIONS")
+    ):
+        serve_local()

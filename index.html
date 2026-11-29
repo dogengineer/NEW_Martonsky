@@ -1113,6 +1113,8 @@ footer a:hover{
     }
 }
 
+
+.project-curtain-enter, .animation-page-enter { animation: none !important; filter: none !important; transform: none !important; clip-path: none !important; }
 </style>
 </head>
 
@@ -1158,9 +1160,6 @@ footer a:hover{
 </ul></li>
 </ul></li>
 <li><a href="#" onclick="loadSVG(&quot;pdf/03_Artist Statement/02_Topo di plastica.svg&quot;);return false;">Artist Statement</a></li>
-<li><span class="menu-label empty-section">About</span></li>
-<li><span class="menu-label empty-section">CV</span></li>
-<li><span class="menu-label empty-section">Contact</span></li>
 <li class="top-menu-item"><span class="menu-label">Animations</span><ul class="submenu">
 <li><a href="#" onclick="loadHTML(&quot;pdf/07_Animations/01_animations.html&quot;);return false;">animations</a></li>
 <li><a href="#" onclick="loadHTML(&quot;pdf/07_Animations/02_animations_NEW.html&quot;);return false;">animations_NEW</a></li>
@@ -1181,6 +1180,7 @@ footer a:hover{
 <li><a href="#" onclick="loadSVG(&quot;pdf/09_pdf/postcards from greece 3.svg&quot;);return false;">postcards from greece 3</a></li>
 <li><a href="#" onclick="loadSVG(&quot;pdf/09_pdf/postcards from sicily.svg&quot;);return false;">postcards from sicily</a></li>
 <li><a href="#" onclick="loadSVG(&quot;pdf/09_pdf/project_BHS 2.svg&quot;);return false;">project_BHS 2</a></li>
+<li><a href="#" onclick="loadSVG(&quot;pdf/09_pdf/project_BHS_modified.svg&quot;);return false;">project_BHS_modified</a></li>
 <li><a href="#" onclick="loadSVG(&quot;pdf/09_pdf/sicilian myth.svg&quot;);return false;">sicilian myth</a></li>
 <li><a href="#" onclick="loadSVG(&quot;pdf/09_pdf/slime mold project.svg&quot;);return false;">slime mold project</a></li>
 <li><a href="#" onclick="loadSVG(&quot;pdf/09_pdf/warriors nppl.svg&quot;);return false;">warriors nppl</a></li>
@@ -1344,7 +1344,7 @@ window.loadSVG = async function(url){
     try{
 
         const response =
-            await fetch(url);
+            await fetch(url, {cache: 'no-cache'});
 
         if(!response.ok){
             throw new Error(
@@ -1595,7 +1595,7 @@ window.loadHTML = async function(url){
     try{
 
         const response =
-            await fetch(url);
+            await fetch(url, {cache: 'no-cache'});
 
         if(!response.ok){
             throw new Error(
@@ -1941,7 +1941,7 @@ function(){
     <div class="svg-image-magnifier" aria-hidden="true"></div>
 </div>
 
-<script>window.SVG_IMAGE_MANIFEST = {"pdf/01_Illustrations/01_Beyond-Human-Skin.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/03_home-page_2.svg": {"images": 1, "embedded": 1, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/01_Illustrations/03_nipote di prova/01_Beyond-Human-Skin.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/03_nipote di prova/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/03_nipote di prova/03_nipote di prova - Copia/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/04_Beyond-Human-Skin_href.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/05_martina prova 1/01_Beyond-Human-Skin.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/05_martina prova 1/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/01_Cani Grassi.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/02_Topo di plastica.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/03_Beyond_Human_Skin_merged.svg": {"images": 0, "embedded": 0, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/02_Commissioned/04_pippo da solo.svg": {"images": 0, "embedded": 0, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/02_Commissioned/05_Miao con i gattini/01_Cani Grassi.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/05_Miao con i gattini/02_Topo di plastica.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/03_Artist Statement/02_Topo di plastica.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/1_BHS EXHIBITION pdf.svg": {"images": 11, "embedded": 0, "external": 11, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/2_project_BHS_2222 pdf.svg": {"images": 9, "embedded": 0, "external": 9, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/3_slime mold project pdf.svg": {"images": 5, "embedded": 0, "external": 5, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/4_postcards from greece.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/5_postcards from sicily.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/6_sicilian myth.svg": {"images": 3, "embedded": 0, "external": 3, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/BHS EXHIBITION.svg": {"images": 11, "embedded": 0, "external": 11, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/care & relationality.svg": {"images": 7, "embedded": 0, "external": 7, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/luna character.svg": {"images": 3, "embedded": 0, "external": 3, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/postcards from greece 3.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/postcards from greece.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/postcards from sicily.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/project_BHS 2.svg": {"images": 9, "embedded": 0, "external": 9, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/sicilian myth.svg": {"images": 3, "embedded": 0, "external": 3, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/slime mold project.svg": {"images": 5, "embedded": 0, "external": 5, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/warriors nppl.svg": {"images": 6, "embedded": 0, "external": 6, "has_text": true, "zoom_enabled": true}, "pdf/home.svg": {"images": 1, "embedded": 1, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/project_BHS.svg": {"images": 6, "embedded": 0, "external": 6, "has_text": true, "zoom_enabled": true}};</script>
+<script>window.SVG_IMAGE_MANIFEST = {"pdf/01_Illustrations/01_Beyond-Human-Skin.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/03_home-page_2.svg": {"images": 1, "embedded": 1, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/01_Illustrations/03_nipote di prova/01_Beyond-Human-Skin.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/03_nipote di prova/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/03_nipote di prova/03_nipote di prova - Copia/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/04_Beyond-Human-Skin_href.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/05_martina prova 1/01_Beyond-Human-Skin.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/01_Illustrations/05_martina prova 1/02_Project-Two.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/01_Cani Grassi.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/02_Topo di plastica.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/03_Beyond_Human_Skin_merged.svg": {"images": 0, "embedded": 0, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/02_Commissioned/04_pippo da solo.svg": {"images": 0, "embedded": 0, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/02_Commissioned/05_Miao con i gattini/01_Cani Grassi.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/02_Commissioned/05_Miao con i gattini/02_Topo di plastica.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/03_Artist Statement/02_Topo di plastica.svg": {"images": 6, "embedded": 6, "external": 0, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/1_BHS EXHIBITION pdf.svg": {"images": 11, "embedded": 0, "external": 11, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/2_project_BHS_2222 pdf.svg": {"images": 9, "embedded": 0, "external": 9, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/3_slime mold project pdf.svg": {"images": 5, "embedded": 0, "external": 5, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/4_postcards from greece.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/5_postcards from sicily.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/08_PDF test/6_sicilian myth.svg": {"images": 3, "embedded": 0, "external": 3, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/BHS EXHIBITION.svg": {"images": 11, "embedded": 0, "external": 11, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/care & relationality.svg": {"images": 7, "embedded": 0, "external": 7, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/luna character.svg": {"images": 3, "embedded": 0, "external": 3, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/postcards from greece 3.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/postcards from greece.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/postcards from sicily.svg": {"images": 10, "embedded": 0, "external": 10, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/project_BHS 2.svg": {"images": 9, "embedded": 0, "external": 9, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/project_BHS_modified.svg": {"images": 9, "embedded": 0, "external": 9, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/sicilian myth.svg": {"images": 3, "embedded": 0, "external": 3, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/slime mold project.svg": {"images": 5, "embedded": 0, "external": 5, "has_text": true, "zoom_enabled": true}, "pdf/09_pdf/warriors nppl.svg": {"images": 6, "embedded": 0, "external": 6, "has_text": true, "zoom_enabled": true}, "pdf/home.svg": {"images": 1, "embedded": 1, "external": 0, "has_text": false, "zoom_enabled": false}, "pdf/project_BHS.svg": {"images": 6, "embedded": 0, "external": 6, "has_text": true, "zoom_enabled": true}};</script>
 
 <script>
 (function(){
@@ -3067,6 +3067,45 @@ function(){
         }
     }
 
+    function prepareVideoPlayers(svg){
+        const ns = "http://www.w3.org/2000/svg";
+        const htmlNS = "http://www.w3.org/1999/xhtml";
+        const view = svg.viewBox.baseVal;
+        svg.querySelectorAll(".pdf-video-region").forEach(region => {
+            const bounds = elementBoundsInRoot(region, svg);
+            if(!bounds) return;
+            const cx = bounds.x + bounds.width/2, cy = bounds.y + bounds.height/2;
+            if(cx < view.x || cx >= view.x+view.width || cy < view.y || cy >= view.y+view.height) return;
+            const embed = region.getAttribute("data-video-embed");
+            const allowed = [
+                /^https:\/\/player\.vimeo\.com\/video\/\d+(?:\?h=[a-zA-Z0-9]+)?$/,
+                /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}$/,
+                /^https:\/\/www\.dailymotion\.com\/embed\/video\/[A-Za-z0-9]+$/,
+                /^https:\/\/www\.tiktok\.com\/player\/v1\/\d+$/,
+                /^https:\/\/www\.instagram\.com\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/embed\/$/,
+                /^https:\/\/www\.facebook\.com\/plugins\/video\.php\?href=[A-Za-z0-9%+_.~-]+$/,
+                /^https:\/\/archive\.org\/embed\/[A-Za-z0-9_.-]+$/
+            ];
+            if(!allowed.some(pattern => pattern.test(embed))) return;
+            const fo = document.createElementNS(ns,"foreignObject");
+            const w = Math.min(bounds.width, view.width);
+            const h = Math.min(bounds.height, view.height);
+            fo.setAttribute("x", Math.max(view.x, Math.min(cx-w/2, view.x+view.width-w)));
+            fo.setAttribute("y", Math.max(view.y, Math.min(cy-h/2, view.y+view.height-h)));
+            fo.setAttribute("width",w); fo.setAttribute("height",h);
+            const frame = document.createElementNS(htmlNS,"iframe");
+            frame.setAttribute("src",embed);
+            frame.setAttribute("title","Video player");
+            frame.setAttribute("loading","eager");
+            frame.setAttribute("allow","autoplay; fullscreen; picture-in-picture; encrypted-media");
+            frame.setAttribute("allowfullscreen","");
+            frame.setAttribute("style","display:block;width:100%;height:100%;border:0;background:#fff");
+            fo.setAttribute("class","pdf-video-player");
+            fo.setAttribute("style","pointer-events:all;overflow:hidden");
+            fo.appendChild(frame); svg.appendChild(fo);
+        });
+    }
+
     function prepareSvg(svg){
         if(svg.dataset.zoomReady === "true"){
             return;
@@ -3083,6 +3122,7 @@ function(){
         /* A full-page SVG containing only an image does not need a lightbox. */
         if(!hasText){
             promotePdfLinks(svg,linkHotspots);
+            prepareVideoPlayers(svg);
             return;
         }
 
@@ -3144,6 +3184,7 @@ function(){
            cover PDF annotations. Re-create the links in root coordinates so
            they always remain the uppermost interactive layer. */
         promotePdfLinks(svg,linkHotspots);
+        prepareVideoPlayers(svg);
     }
 
     function nextFrame(){
