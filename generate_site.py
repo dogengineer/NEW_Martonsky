@@ -3161,6 +3161,8 @@ def main():
     output = inject_project_runtime(output, svg_manifest)
     # Disable project entrance effects, preserving the loading spinner and layout preparation.
     output = output.replace("</style>", "\n.project-curtain-enter, .animation-page-enter { animation: none !important; filter: none !important; transform: none !important; clip-path: none !important; }\n</style>", 1)
+    # Desktop-only navigation sizing.
+    output = output.replace("</style>", '\n/* Desktop navigation typography; mobile remains unchanged. */\n@media (min-width: 801px) {\n    nav a, nav .menu-label, nav .submenu-label, nav .empty-item {\n        font-size: clamp(14px, 1.22vw, 20px);\n    }\n    nav > ul { gap: clamp(12px, 1.5vw, 28px); }\n}\n\n</style>', 1)
     OUTPUT_FILE.write_text(output, encoding="utf-8")
 
     progress("Generazione complessiva", 4, 4)

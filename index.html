@@ -1118,6 +1118,15 @@ footer a:hover{
 
 
 .project-curtain-enter, .animation-page-enter { animation: none !important; filter: none !important; transform: none !important; clip-path: none !important; }
+
+/* Desktop navigation typography; mobile remains unchanged. */
+@media (min-width: 801px) {
+    nav a, nav .menu-label, nav .submenu-label, nav .empty-item {
+        font-size: clamp(14px, 1.22vw, 20px);
+    }
+    nav > ul { gap: clamp(12px, 1.5vw, 28px); }
+}
+
 </style>
 </head>
 
